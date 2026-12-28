@@ -24,7 +24,7 @@ final class WebMediaRequestRedirectPolicy: NSObject, URLSessionTaskDelegate, @un
         guard allowed, let target = request.url,
               ["http", "https"].contains(target.scheme?.lowercased() ?? ""),
               target.user == nil, target.password == nil,
-              !(originalURL.scheme?.lowercased() == "https" && target.scheme?.lowercased() != "https") else {
+              !((originalURL.scheme?.lowercased() == "https" || response.url?.scheme?.lowercased() == "https") && target.scheme?.lowercased() != "https") else {
             completionHandler(nil)
             return
         }
@@ -37,8 +37,14 @@ final class WebMediaRequestRedirectPolicy: NSObject, URLSessionTaskDelegate, @un
             for name in redirected.allHTTPHeaderFields?.keys ?? Dictionary<String, String>().keys {
                 if !permitted.contains(name.lowercased()) { redirected.setValue(nil, forHTTPHeaderField: name) }
             }
-            if let referer = redirected.value(forHTTPHeaderField: "Referer"), let url = URL(string: referer) {
-                redirected.setValue(Self.origin(url).map { $0 + "/" }, forHTTPHeaderField: "Referer")
+            if let referer = redirected.value(forHTTPHeaderField: "Referer") {
+                if let url = URL(string: referer),
+                   !(url.scheme?.lowercased() == "https" && target.scheme?.lowercased() != "https"),
+                   let formatted = Self.refererOrigin(url) {
+                    redirected.setValue(formatted, forHTTPHeaderField: "Referer")
+                } else {
+                    redirected.setValue(nil, forHTTPHeaderField: "Referer")
+                }
             }
         }
         completionHandler(redirected)
@@ -48,5 +54,15 @@ final class WebMediaRequestRedirectPolicy: NSObject, URLSessionTaskDelegate, @un
         guard let scheme = url.scheme?.lowercased(), let host = url.host?.lowercased() else { return nil }
         let port = url.port ?? (scheme == "https" ? 443 : 80)
         return "\(scheme)://\(host):\(port)"
+    }
+
+    private static func refererOrigin(_ url: URL) -> String? {
+        guard let scheme = url.scheme?.lowercased(), let host = url.host?.lowercased() else { return nil }
+        let defaultPort = scheme == "https" ? 443 : 80
+        let formattedHost = host.contains(":") && !host.hasPrefix("[") ? "[\(host)]" : host
+        if let port = url.port, port != defaultPort {
+            return "\(scheme)://\(formattedHost):\(port)/"
+        }
+        return "\(scheme)://\(formattedHost)/"
     }
 }

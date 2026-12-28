@@ -139,7 +139,7 @@ window.__firefox__.includeOnce("WebMedia", function($) {
         sendMessage(name, target, target, type, detected);
       }
       else {
-        for (node of target.children) {
+        for (const node of target.children) {
           if (isSourceNode(node)) {
             if (node.src && node.src !== "") {
               tagNode(target);
@@ -156,7 +156,8 @@ window.__firefox__.includeOnce("WebMedia", function($) {
       return true;
     }
 
-    var style = page.getComputedStyle(e);
+    var view = (e.ownerDocument && e.ownerDocument.defaultView) ? e.ownerDocument.defaultView : window;
+    var style = view.getComputedStyle(e);
     return style.width != 0 &&
            style.height !== 0 &&
            style.opacity > 0 &&
@@ -215,7 +216,7 @@ window.__firefox__.includeOnce("WebMedia", function($) {
         // will have an offset of (0, 0) relative to its contentWindow.
         // However, it will have an offset of (X, Y) relative to the current window.
         try {
-          for (frame of document.querySelectorAll('iframe')) {
+          for (const frame of document.querySelectorAll('iframe')) {
             // Get the frame's bounds relative to the current window.
             var bounds = frame.getBoundingClientRect();
             execute(frame.contentWindow, bounds.left, bounds.top);
@@ -464,11 +465,11 @@ window.__firefox__.includeOnce("WebMedia", function($) {
               return;
             }
 
-            for (element of getAllVideoElements()) {
+            for (const element of getAllVideoElements()) {
               element.pause();
             }
 
-            for (element of getAllAudioElements()) {
+            for (const element of getAllAudioElements()) {
               element.pause();
             }
 

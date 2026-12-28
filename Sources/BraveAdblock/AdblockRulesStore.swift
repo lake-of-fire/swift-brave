@@ -145,6 +145,7 @@ public actor AdblockRulesStore {
     }
 
     public func recordRefreshError(_ error: AdblockRulesRefreshError) {
+        try? ensureCacheDirectory()
         var metadata = loadMetadata() ?? CacheMetadata()
         metadata.lastErrorMessage = error.message
         metadata.lastErrorAt = error.recordedAt
@@ -199,11 +200,14 @@ public actor AdblockRulesStore {
         for (key, value) in endpoint.headers {
             request.setValue(value, forHTTPHeaderField: key)
         }
-        if let etag = metadata?.etag {
-            request.setValue(etag, forHTTPHeaderField: "If-None-Match")
-        }
-        if let lastModified = metadata?.lastModified {
-            request.setValue(lastModified, forHTTPHeaderField: "If-Modified-Since")
+        let cachedRules = loadRulesFile()
+        if cachedRules != nil {
+            if let etag = metadata?.etag {
+                request.setValue(etag, forHTTPHeaderField: "If-None-Match")
+            }
+            if let lastModified = metadata?.lastModified {
+                request.setValue(lastModified, forHTTPHeaderField: "If-Modified-Since")
+            }
         }
 
         let (data, response) = try await urlSession.data(for: request)
@@ -218,12 +222,16 @@ public actor AdblockRulesStore {
             }
             saveRulesFile(rules)
             var updatedMetadata = metadata ?? CacheMetadata()
-            updatedMetadata.etag = http.value(forHTTPHeaderField: "ETag") ?? updatedMetadata.etag
-            updatedMetadata.lastModified = http.value(forHTTPHeaderField: "Last-Modified") ?? updatedMetadata.lastModified
+            updatedMetadata.etag = http.value(forHTTPHeaderField: "ETag")
+            updatedMetadata.lastModified = http.value(forHTTPHeaderField: "Last-Modified")
             saveMetadata(updatedMetadata)
             return (rules, updatedMetadata)
         case 304:
-            guard let cachedRules = loadRulesFile() else {
+            guard let cachedRules else {
+                var updatedMetadata = metadata ?? CacheMetadata()
+                updatedMetadata.etag = nil
+                updatedMetadata.lastModified = nil
+                saveMetadata(updatedMetadata)
                 throw AdblockRulesStoreError.missingCachedRules
             }
             return (cachedRules, metadata)

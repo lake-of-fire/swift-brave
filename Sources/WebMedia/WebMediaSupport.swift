@@ -222,7 +222,7 @@ public enum WebMediaRequestContextBuilder {
         WebMediaRequestContext(
             userAgent: userAgent,
             referer: referer,
-            cookieHeader: cookieHeader(for: cookies)
+            cookieHeader: cookieHeader(for: cookies, url: referer)
         )
     }
 
@@ -241,10 +241,64 @@ public enum WebMediaRequestContextBuilder {
     }
 
     public static func cookieHeader(for cookies: [HTTPCookie]) -> String? {
-        guard !cookies.isEmpty else {
+        cookieHeader(for: cookies, url: nil)
+    }
+
+    public static func cookieHeader(
+        for cookies: [HTTPCookie],
+        url: URL?,
+        now: Date = Date()
+    ) -> String? {
+        let matching = cookies.filter { cookie in
+            if let expiresDate = cookie.expiresDate, expiresDate <= now {
+                return false
+            }
+            guard let url else {
+                return true
+            }
+            guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+                return false
+            }
+            if cookie.isSecure && scheme != "https" {
+                return false
+            }
+            guard let requestHost = url.host?.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: ".")),
+                  !requestHost.isEmpty else {
+                return false
+            }
+            let rawDomain = cookie.domain.lowercased()
+            let isDomainCookie = rawDomain.hasPrefix(".")
+            let cookieDomain = rawDomain.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+            guard !cookieDomain.isEmpty else {
+                return false
+            }
+            let domainMatches: Bool
+            if isDomainCookie {
+                domainMatches = requestHost == cookieDomain || requestHost.hasSuffix("." + cookieDomain)
+            } else {
+                domainMatches = requestHost == cookieDomain
+            }
+            guard domainMatches else {
+                return false
+            }
+            let requestPath = url.path.isEmpty ? "/" : url.path
+            let cookiePath = cookie.path.isEmpty ? "/" : cookie.path
+            if requestPath == cookiePath {
+                return true
+            }
+            guard requestPath.hasPrefix(cookiePath) else {
+                return false
+            }
+            if cookiePath.hasSuffix("/") {
+                return true
+            }
+            let boundaryIndex = requestPath.index(requestPath.startIndex, offsetBy: cookiePath.count)
+            return requestPath[boundaryIndex] == "/"
+        }
+        guard !matching.isEmpty else {
             return nil
         }
-        return cookies.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")
+        return matching.map { "\($0.name)=\($0.value)" }.joined(separator: "; ")
     }
 
     @MainActor

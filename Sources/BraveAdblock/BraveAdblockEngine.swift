@@ -21,6 +21,10 @@ public final class BraveAdblockEngine {
         self.engine = try AdblockEngine(rules: rules)
     }
 
+    internal static func isThirdParty(requestHost: String, sourceHost: String) -> Bool {
+        requestHost.lowercased() != sourceHost.lowercased()
+    }
+
     public func shouldBlock(
         requestURL: URL,
         sourceURL: URL,
@@ -34,7 +38,7 @@ public final class BraveAdblockEngine {
             return false
         }
 
-        let isThirdParty = requestHost != sourceHost
+        let isThirdParty = Self.isThirdParty(requestHost: requestHost, sourceHost: sourceHost)
         if !isAggressive, !isThirdParty {
             return false
         }

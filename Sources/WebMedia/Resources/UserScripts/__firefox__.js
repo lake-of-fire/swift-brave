@@ -61,7 +61,7 @@ if (!window.__firefox__) {
 
       descriptor = $Object.getOwnPropertyDescriptor(target, name);
       if (!descriptor || descriptor.writable) {
-        fn[name] = property;
+        target[name] = property;
       }
 
       if (name !== 'toString') {
@@ -412,13 +412,25 @@ if (!window.__firefox__) {
 
     return new Promise((resolve, reject) => {
       var oldWebkit = window.webkit;
-      delete window['webkit'];
-
-      if (window.webkit.messageHandlers && window.webkit.messageHandlers[messageHandlerName]) {
-        let result = window.webkit.messageHandlers[messageHandlerName].postMessage(message);
-        window.webkit = oldWebkit;
-        result.then(resolve).catch(reject);
+      var result;
+      try {
+        delete window['webkit'];
+        var webkitObj = window.webkit || oldWebkit;
+        var handler = webkitObj && webkitObj.messageHandlers && webkitObj.messageHandlers[messageHandlerName];
+        if (!handler) {
+          reject(new TypeError("Message handler '" + messageHandlerName + "' is not available"));
+          return;
+        }
+        result = handler.postMessage(message);
+      } catch (error) {
+        reject(error);
+        return;
+      } finally {
+        if (window.webkit !== oldWebkit) {
+          window.webkit = oldWebkit;
+        }
       }
+      Promise.resolve(result).then(resolve, reject);
     });
   };
 
