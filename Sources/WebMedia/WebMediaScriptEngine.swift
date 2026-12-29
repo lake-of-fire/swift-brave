@@ -99,15 +99,16 @@ public enum WebMediaScriptEngine {
             return script
         }
 
-        let substituted = handlerNamesMap.reduce(script) { partial, pair in
+        let sortedHandlers = handlerNamesMap.sorted { $0.key < $1.key }
+        let substituted = sortedHandlers.reduce(script) { partial, pair in
             partial.replacingOccurrences(of: pair.key, with: pair.value)
         }
 
         let messageHandlers: String = {
-            guard !handlerNamesMap.isEmpty else {
+            guard !sortedHandlers.isEmpty else {
                 return ""
             }
-            let handlers = handlerNamesMap.values.map { "'\($0)'" }.joined(separator: ", ")
+            let handlers = sortedHandlers.map { jsStringLiteral($0.value) }.joined(separator: ", ")
             return """
             [\(handlers)].forEach((handlerName) => {
               if (handlerName && handlerName.length > 0 && window.webkit?.messageHandlers?.[handlerName]) {
@@ -120,13 +121,32 @@ public enum WebMediaScriptEngine {
 
         return """
         (function() {
-          const SECURITY_TOKEN = '\(securityToken)';
+          const SECURITY_TOKEN = \(jsStringLiteral(securityToken));
 
           \(messageHandlers)
 
           \(substituted)
         })();
         """
+    }
+
+    private static func jsStringLiteral(_ value: String) -> String {
+        var escaped = ""
+        escaped.reserveCapacity(value.count + 2)
+        escaped.append("'")
+        for scalar in value.unicodeScalars {
+            switch scalar {
+            case "\\": escaped.append("\\\\")
+            case "'": escaped.append("\\'")
+            case "\n": escaped.append("\\n")
+            case "\r": escaped.append("\\r")
+            case "\u{2028}": escaped.append("\\u2028")
+            case "\u{2029}": escaped.append("\\u2029")
+            default: escaped.unicodeScalars.append(scalar)
+            }
+        }
+        escaped.append("'")
+        return escaped
     }
 
     private static func loadResource(named name: String) throws -> String {

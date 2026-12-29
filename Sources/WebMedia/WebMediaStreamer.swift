@@ -275,7 +275,7 @@ public final class WebMediaStreamer: @unchecked Sendable {
             return nil
         }
         let trimmed = value
-            .split(separator: ";", maxSplits: 1, omittingEmptySubsequences: true)
+            .split(separator: ";", maxSplits: 1, omittingEmptySubsequences: false)
             .first?
             .trimmingCharacters(in: .whitespacesAndNewlines)
         return trimmed?.isEmpty == false ? trimmed?.lowercased() : nil

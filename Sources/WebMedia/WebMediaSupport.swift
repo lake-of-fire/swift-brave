@@ -112,8 +112,10 @@ public enum WebMediaCandidateSelector {
                 ? .orderedAscending
                 : .orderedDescending
         }
-        if lhs.duration != rhs.duration {
-            return lhs.duration < rhs.duration ? .orderedAscending : .orderedDescending
+        let lhsDuration = comparableDuration(lhs.duration)
+        let rhsDuration = comparableDuration(rhs.duration)
+        if lhsDuration != rhsDuration {
+            return lhsDuration < rhsDuration ? .orderedAscending : .orderedDescending
         }
         return lhs.name.localizedCaseInsensitiveCompare(rhs.name)
     }
@@ -164,10 +166,16 @@ public enum WebMediaCandidateSelector {
         if lhsScore != rhsScore {
             return lhsScore < rhsScore ? .orderedAscending : .orderedDescending
         }
-        if lhs.duration != rhs.duration {
-            return lhs.duration < rhs.duration ? .orderedAscending : .orderedDescending
+        let lhsDuration = comparableDuration(lhs.duration)
+        let rhsDuration = comparableDuration(rhs.duration)
+        if lhsDuration != rhsDuration {
+            return lhsDuration < rhsDuration ? .orderedAscending : .orderedDescending
         }
         return lhs.src.localizedCaseInsensitiveCompare(rhs.src)
+    }
+
+    private static func comparableDuration(_ duration: TimeInterval) -> TimeInterval {
+        duration.isFinite ? duration : -.infinity
     }
 
     private static func refreshScore(_ candidate: WebMediaInfo) -> Int {

@@ -1061,13 +1061,7 @@ public actor WebMediaOfflineStore {
         if shouldRestart, var existingMetadata = try loadMetadata(id: identifier) {
             let currentDirectory = directoryURL(for: identifier, scope: existingMetadata.storageScope)
             try preserveDownloadPartial(in: currentDirectory, metadata: &existingMetadata)
-            existingMetadata = try transitionStorage(
-                existingMetadata, to: storageScope, retentionPolicy: resolvedRetentionPolicy
-            )
-            let targetDirectory = directoryURL(for: identifier, scope: storageScope)
             existingMetadata.mediaInfo = media.mediaInfo
-            existingMetadata.storageScope = storageScope
-            existingMetadata.retentionPolicy = resolvedRetentionPolicy
             existingMetadata.resolvedMedia = .init(media: media)
             existingMetadata.state = .queued
             existingMetadata.updatedAt = now
@@ -1078,6 +1072,12 @@ public actor WebMediaOfflineStore {
             existingMetadata.thumbnailRelativePath = nil
             existingMetadata.byteCount = nil
             existingMetadata.thumbnailRequest = thumbnail
+            existingMetadata = try transitionStorage(
+                existingMetadata, to: storageScope, retentionPolicy: resolvedRetentionPolicy
+            )
+            let targetDirectory = directoryURL(for: identifier, scope: storageScope)
+            existingMetadata.storageScope = storageScope
+            existingMetadata.retentionPolicy = resolvedRetentionPolicy
             metadata = existingMetadata
             try writeMetadata(metadata, in: targetDirectory)
         } else {

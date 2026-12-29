@@ -25,10 +25,10 @@ public struct WebMediaMimeTypeDetector {
         }
 
         let normalizedMimeType = mimeType
-            .split(separator: ";", maxSplits: 1, omittingEmptySubsequences: true)
-            .first?
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .lowercased()
+            .split(separator: ";", maxSplits: 1, omittingEmptySubsequences: false)
+            .first
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+            .flatMap { $0.isEmpty ? nil : $0 }
 
         self.mimeType = normalizedMimeType
         self.fileExtension = normalizedMimeType.flatMap { mimeType in
@@ -122,11 +122,13 @@ public struct WebMediaMimeTypeDetector {
     }
 
     private static func findHeader(offset: Int, in data: Data, header: [UInt8]) -> Bool {
-        guard offset >= 0, data.count >= offset + header.count else {
+        guard offset >= 0, data.count - offset >= header.count else {
             return false
         }
 
-        return [UInt8](data[offset..<(offset + header.count)]) == header
+        let start = data.index(data.startIndex, offsetBy: offset)
+        let end = data.index(start, offsetBy: header.count)
+        return data[start..<end].elementsEqual(header)
     }
 
     private static func decodeBoundedUTF8Prefix(

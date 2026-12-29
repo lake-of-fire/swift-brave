@@ -648,7 +648,10 @@ public enum WebMediaCaptureDownloader {
         temporaryDirectory: URL = FileManager.default.temporaryDirectory
     ) async throws -> WebMediaCaptureDownloadedMedia {
         let request = makeRequest(for: media)
-        let (data, response) = try await session.data(for: request)
+        let (data, response) = try await session.data(
+            for: request,
+            delegate: WebMediaRequestRedirectPolicy(url: media.url)
+        )
         if let http = response as? HTTPURLResponse, !(200 ..< 300).contains(http.statusCode) {
             throw WebMediaOfflineStoreError.invalidHTTPStatus(http.statusCode)
         }

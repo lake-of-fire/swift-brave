@@ -97,7 +97,7 @@ public struct WebMediaInfo: Codable, Hashable, Identifiable, Sendable {
 
     public var normalizedMimeType: String? {
         let trimmed = mimeType
-            .split(separator: ";", maxSplits: 1, omittingEmptySubsequences: true)
+            .split(separator: ";", maxSplits: 1, omittingEmptySubsequences: false)
             .first?
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()

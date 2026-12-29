@@ -17,7 +17,7 @@ if (!window.__firefox__) {
     const toString = function() {
       let functionDescription = `function ${ typeof target.name !== 'undefined' ? target.name : "" }() {\n    [native code]\n}`;
       if (usingObjectDescriptor) {
-        return (typeof value === 'function') ? functionDescription : '[object Object]';
+        return (typeof target === 'function') ? functionDescription : '[object Object]';
       }
       return functionDescription;
     };
@@ -488,13 +488,20 @@ if (!window.__firefox__) {
       },
 
       deleteProperty(target, property) {
+        if (hiddenProperties && hiddenProperties[property]) {
+          return false;
+        }
+
+        let deleted = true;
         if (property in target) {
-          delete target[property];
+          deleted = $Reflect.deleteProperty(target, property) && deleted;
         }
 
         if (property in values) {
-          delete target[property];
+          deleted = $Reflect.deleteProperty(values, property) && deleted;
         }
+
+        return deleted;
       },
 
       get(target, property, receiver) {

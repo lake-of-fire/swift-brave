@@ -190,7 +190,11 @@ public struct WebMediaPlaybackEvent: Codable, Hashable, Sendable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.eventName = try container.decode(WebMediaPlaybackEventName.self, forKey: .eventName)
-        self.snapshot = try WebMediaPlaybackSnapshot(from: decoder)
+        if container.contains(.snapshot) {
+            self.snapshot = try container.decode(WebMediaPlaybackSnapshot.self, forKey: .snapshot)
+        } else {
+            self.snapshot = try WebMediaPlaybackSnapshot(from: decoder)
+        }
     }
 
     public static func decode(from body: Any) -> WebMediaPlaybackEvent? {

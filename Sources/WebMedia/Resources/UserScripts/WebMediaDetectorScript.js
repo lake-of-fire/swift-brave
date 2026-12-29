@@ -204,7 +204,7 @@ window.__firefox__.includeOnce("WebMedia", function($) {
           var targetVideo = targets[0];
           if (targetVideo) {
             tagNode(targetVideo);
-            notifyNode(targetVideo, 'video', false, false);
+            notifyNode(targetVideo, isVideoNode(targetVideo) ? 'video' : 'audio', false, false);
           }
         }
 
@@ -215,13 +215,13 @@ window.__firefox__.includeOnce("WebMedia", function($) {
         // Any videos in a `iframe.contentWindow.document`
         // will have an offset of (0, 0) relative to its contentWindow.
         // However, it will have an offset of (X, Y) relative to the current window.
-        try {
-          for (const frame of document.querySelectorAll('iframe')) {
+        for (const frame of document.querySelectorAll('iframe')) {
+          try {
             // Get the frame's bounds relative to the current window.
             var bounds = frame.getBoundingClientRect();
             execute(frame.contentWindow, bounds.left, bounds.top);
-          }
-        } catch {}
+          } catch {}
+        }
       }
     });
   }
