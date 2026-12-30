@@ -158,9 +158,12 @@ window.__firefox__.includeOnce("WebMedia", function($) {
 
     var view = (e.ownerDocument && e.ownerDocument.defaultView) ? e.ownerDocument.defaultView : window;
     var style = view.getComputedStyle(e);
-    return style.width != 0 &&
-           style.height !== 0 &&
-           style.opacity > 0 &&
+    var width = parseFloat(style.width);
+    var height = parseFloat(style.height);
+    var opacity = parseFloat(style.opacity);
+    return Number.isFinite(width) && width > 0 &&
+           Number.isFinite(height) && height > 0 &&
+           Number.isFinite(opacity) && opacity > 0 &&
            style.display !== 'none' &&
            style.visibility !== 'hidden';
   }
@@ -230,7 +233,7 @@ window.__firefox__.includeOnce("WebMedia", function($) {
 
   function setupDetector() {
     function onReady(fn) {
-      if (document.readyState === "complete" || document.readyState === "ready") {
+      if (document.readyState === "complete" || document.readyState === "interactive") {
         fn();
       } else {
         document.addEventListener("DOMContentLoaded", fn);

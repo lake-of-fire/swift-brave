@@ -1805,11 +1805,31 @@ public actor WebMediaOfflineStore {
             try await WebMediaOfflineStoreTesting.afterDownloadedArtifact?()
             try Task.checkCancellation()
 
-            guard isCurrentDownloadAttempt(identifier: identifier, attemptID: attemptID),
-                  let currentMetadata = try loadMetadata(id: identifier),
-                  currentMetadata.state == .downloading
-            else {
+            guard isCurrentDownloadAttempt(identifier: identifier, attemptID: attemptID) else {
                 return
+            }
+            guard let currentMetadata = try loadMetadata(id: identifier) else {
+                finishWaiters(id: identifier, result: .failure(WebMediaOfflineStoreError.mediaNotFound))
+                return
+            }
+            switch currentMetadata.state {
+            case .downloading:
+                break
+            case .downloaded:
+                let scopeDirectory = directoryURL(for: identifier, scope: currentMetadata.storageScope)
+                if let stored = currentMetadata.makeStoredMedia(rootDirectory: scopeDirectory) {
+                    finishWaiters(id: identifier, result: .success(stored))
+                    return
+                }
+                throw WebMediaOfflineStoreError.downloadNotFinished
+            case .cancelled:
+                finishWaiters(id: identifier, result: .failure(WebMediaOfflineStoreError.downloadCancelled))
+                return
+            case .failed:
+                finishWaiters(id: identifier, result: .failure(WebMediaOfflineStoreError.downloadFailed))
+                return
+            case .queued:
+                throw WebMediaOfflineStoreError.downloadFailed
             }
 
             metadata = currentMetadata

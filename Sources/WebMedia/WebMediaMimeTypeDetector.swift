@@ -131,7 +131,7 @@ public struct WebMediaMimeTypeDetector {
         return data[start..<end].elementsEqual(header)
     }
 
-    private static func decodeBoundedUTF8Prefix(
+    static func decodeBoundedUTF8Prefix(
         _ data: Data.SubSequence,
         reachedProbeLimit: Bool
     ) -> String? {

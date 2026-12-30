@@ -341,7 +341,7 @@ public final class WebMediaStreamer: @unchecked Sendable {
                 if prefix.count >= 4096 { break }
             }
             if let detected = WebMediaMimeTypeDetector(data: prefix).mimeType { return .media(detected) }
-            let text = String(data: prefix, encoding: .utf8)?
+            let text = WebMediaMimeTypeDetector.decodeBoundedUTF8Prefix(prefix[...], reachedProbeLimit: prefix.count >= 4096)?
                 .trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "\u{feff}")))
                 .lowercased()
             let isDocument = text.map {
