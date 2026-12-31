@@ -149,7 +149,7 @@ public enum WebMediaScriptEngine {
         return escaped
     }
 
-    private static func loadResource(named name: String) throws -> String {
+    static func loadResource(named name: String) throws -> String {
         let url =
             Bundle.module.url(forResource: name, withExtension: "js", subdirectory: "UserScripts")
             ?? Bundle.module.url(forResource: name, withExtension: "js")

@@ -318,11 +318,7 @@ final class Wave8WebMediaRegressionTests: XCTestCase {
 
     // SB-7: __firefox__.js generateToString uses target and Proxy deleteProperty handles values & hiddenProperties.
     func testFirefoxShimToStringAndProxyDeleteProperty() throws {
-        let url = try XCTUnwrap(
-            Bundle.module.url(forResource: "__firefox__", withExtension: "js", subdirectory: "UserScripts")
-                ?? Bundle.module.url(forResource: "__firefox__", withExtension: "js")
-        )
-        let source = try String(contentsOf: url, encoding: .utf8)
+        let source = try WebMediaScriptEngine.loadResource(named: "__firefox__")
         let ctx = try XCTUnwrap(JSContext())
         var jsException: String?
         ctx.exceptionHandler = { _, exc in jsException = exc?.toString() }
@@ -369,11 +365,7 @@ final class Wave8WebMediaRegressionTests: XCTestCase {
 
     // SB-8: Detector script reports 'audio' for audio nodes and isolates cross-origin iframe exceptions.
     func testDetectorLongPressAudioTypeAndIframeIsolation() throws {
-        let url = try XCTUnwrap(
-            Bundle.module.url(forResource: "WebMediaDetectorScript", withExtension: "js", subdirectory: "UserScripts")
-                ?? Bundle.module.url(forResource: "WebMediaDetectorScript", withExtension: "js")
-        )
-        let raw = try String(contentsOf: url, encoding: .utf8)
+        let raw = try WebMediaScriptEngine.loadResource(named: "WebMediaDetectorScript")
         let script = WebMediaScriptEngine.secureScript(
             handlerNamesMap: [
                 "$<message_handler>": "mediaHandler",
